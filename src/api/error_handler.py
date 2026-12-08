@@ -1,6 +1,9 @@
 """API Error Handling Module"""
 
 import json
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class APIError(Exception):
@@ -30,6 +33,14 @@ class RateLimitError(APIError):
         self.retry_after = retry_after
 
 
+class TimeoutError(APIError):
+    """Raised when a request times out."""
+    def __init__(self, endpoint, timeout):
+        super().__init__(f"Request to {endpoint} timed out after {timeout}s", 408)
+        self.endpoint = endpoint
+        self.timeout = timeout
+
+
 def handle_error(error):
     """Convert exception to API error response."""
     if isinstance(error, ValidationError):
@@ -38,7 +49,10 @@ def handle_error(error):
         return {"error": "not_found", "message": str(error)}
     elif isinstance(error, RateLimitError):
         return {"error": "rate_limited", "message": str(error), "retry_after": error.retry_after}
+    elif isinstance(error, TimeoutError):
+        return {"error": "timeout", "message": str(error), "endpoint": error.endpoint}
     else:
+        logger.error(f"Unhandled error: {error}")
         return {"error": "internal_error", "message": "An unexpected error occurred"}
 
 
@@ -54,6 +68,7 @@ if __name__ == "__main__":
         ValidationError("Invalid email format", "email"),
         NotFoundError("User", 12345),
         RateLimitError(60),
+        TimeoutError("/api/users", 30),
     ]
     for e in errors:
         print(json.dumps(handle_error(e), indent=2))
