@@ -42,6 +42,13 @@ def handle_error(error):
         return {"error": "internal_error", "message": "An unexpected error occurred"}
 
 
+def safe_get(data, key, default=None):
+    """Safely get a value from dict, avoiding KeyError on None."""
+    if data is None:
+        return default
+    return data.get(key, default)
+
+
 if __name__ == "__main__":
     errors = [
         ValidationError("Invalid email format", "email"),
@@ -50,3 +57,4 @@ if __name__ == "__main__":
     ]
     for e in errors:
         print(json.dumps(handle_error(e), indent=2))
+    print(f"safe_get test: {safe_get(None, 'key', 'default')}")
